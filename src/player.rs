@@ -15,18 +15,18 @@ use crate::player::hand::Hand;
 /// A player holds up to 5 cards, and sorts and groups them into 3 groups when full.
 /// A player determines the hand rank from the groups, and report the hand on request.
 pub struct Player {
-    on_hand: Vec<Card>,
+    dealt_cards: Vec<Card>,
     _phantom: PhantomData<()>,
-    card_group: [HashSet<Card>; 3],
+    card_groups: [HashSet<Card>; 3],
     hand: Option<Hand>,
 }
 
 impl Player {
     pub fn new() -> Self {
         Self {
-            on_hand: Vec::new(),
+            dealt_cards: Vec::new(),
             _phantom: PhantomData,
-            card_group: [HashSet::new(), HashSet::new(), HashSet::new()],
+            card_groups: [HashSet::new(), HashSet::new(), HashSet::new()],
             hand: None,
         }
     }
@@ -35,59 +35,59 @@ impl Player {
     ///
     /// Note: Player only have up to 5 cards.
     pub fn receive(&mut self, card: Card) {
-        if self.on_hand.len() < 5 {
-            self.on_hand.push(card);
+        if self.dealt_cards.len() < 5 {
+            self.dealt_cards.push(card);
         }
 
-        if self.on_hand.len() == 5 {
+        if self.dealt_cards.len() == 5 {
             self.group();
             self.evaluate_hand();
         };
     }
 
-    /// Group cards into pairs and singletons.
+    /// Group cards into same kinds and singletons.
     fn group(&mut self) {
         // Sort cards before grouping
-        self.on_hand.sort();
+        self.dealt_cards.sort();
 
         // Find pairs
-        for cards in self.on_hand.windows(2) {
+        for cards in self.dealt_cards.windows(2) {
             if cards[0].rank == cards[1].rank {
-                let group = match self.card_group[0].iter().next() {
+                let group = match self.card_groups[0].iter().next() {
                     None => 0,
                     Some(card) if card.rank == cards[0].rank => 0,
                     _ => 1,
                 };
 
-                self.card_group[group].insert(cards[0].clone());
-                self.card_group[group].insert(cards[1].clone());
+                self.card_groups[group].insert(cards[0].clone());
+                self.card_groups[group].insert(cards[1].clone());
             }
         }
 
         // Find singletons
-        for card in self.on_hand.iter() {
-            let not_group_1 = !self.card_group[0].contains(card);
-            let not_group_2 = !self.card_group[1].contains(card);
+        for card in self.dealt_cards.iter() {
+            let not_group_1 = !self.card_groups[0].contains(card);
+            let not_group_2 = !self.card_groups[1].contains(card);
 
             if not_group_1 && not_group_2 {
-                self.card_group[2].insert(card.clone());
+                self.card_groups[2].insert(card.clone());
             }
         }
     }
 
     /// Evaluate hands based on the grouped cards.
     fn evaluate_hand(&mut self) {
-        let has_joker = self.card_group[2].contains(&Card::new(Suit::Joker, Rank::Joker));
+        let has_joker = self.card_groups[2].contains(&Card::new(Suit::Joker, Rank::Joker));
 
         self.hand = Some(
             match (
-                self.card_group[2].len(),
+                self.card_groups[2].len(),
                 has_joker,
-                self.card_group[1].is_empty(),
+                self.card_groups[1].is_empty(),
             ) {
                 (5, _, _) => {
-                    let is_straight = Player::is_straight(&self.card_group[2]);
-                    let is_flush = Player::is_flush(&self.card_group[2]);
+                    let is_straight = Player::is_straight(&self.card_groups[2]);
+                    let is_flush = Player::is_flush(&self.card_groups[2]);
                     match (is_straight, is_flush, has_joker) {
                         (true, true, _) => Hand::StraightFlush,
                         (true, false, _) => Hand::Straight,

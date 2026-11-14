@@ -10,7 +10,7 @@ use crate::deck::card::suit::Suit;
 fn player_when_instantiated_should_hand_is_empty() {
     let player = Player::new();
 
-    assert!(player.on_hand.is_empty());
+    assert!(player.dealt_cards.is_empty());
 }
 
 /////////////////////////////////////////////////
@@ -21,9 +21,9 @@ fn player_when_received_a_card_should_player_have_it_on_hand() {
     let mut player = Player::new();
     let card = Card::new(Suit::Heart, Rank::Queen);
 
-    assert_eq!(0, player.on_hand.len());
+    assert_eq!(0, player.dealt_cards.len());
     player.receive(card);
-    assert_eq!(1, player.on_hand.len());
+    assert_eq!(1, player.dealt_cards.len());
 }
 
 #[test]
@@ -43,11 +43,11 @@ fn player_should_receive_up_to_5_cards() {
     player.receive(card_5);
     player.receive(card_6);
 
-    assert_eq!(5, player.on_hand.len());
+    assert_eq!(5, player.dealt_cards.len());
     for card in vec![card_1, card_2, card_3, card_4, card_5] {
-        assert!(player.on_hand.contains(&card));
+        assert!(player.dealt_cards.contains(&card));
     }
-    assert!(!player.on_hand.contains(&card_6));
+    assert!(!player.dealt_cards.contains(&card_6));
 }
 
 #[test]
@@ -67,9 +67,9 @@ fn player_when_received_5_cards_should_cards_are_grouped() {
     player.receive(card_5);
 
 
-    let group_0_size = player.card_group[0].len();
-    let group_1_size = player.card_group[1].len();
-    let group_s_size = player.card_group[2].len();
+    let group_0_size = player.card_groups[0].len();
+    let group_1_size = player.card_groups[1].len();
+    let group_s_size = player.card_groups[2].len();
 
     assert_eq!(5, group_0_size + group_1_size + group_s_size);
 }
@@ -100,16 +100,16 @@ fn player_when_received_5_cards_should_hand_is_evaluated() {
 fn player_when_instantiated_should_have_3_card_groups() {
     let player = Player::new();
 
-    assert_eq!(3, player.card_group.len());
+    assert_eq!(3, player.card_groups.len());
 }
 
 #[test]
 fn player_when_instantiated_should_all_card_group_empty() {
     let player = Player::new();
 
-    assert!(player.card_group[0].is_empty());
-    assert!(player.card_group[1].is_empty());
-    assert!(player.card_group[2].is_empty());
+    assert!(player.card_groups[0].is_empty());
+    assert!(player.card_groups[1].is_empty());
+    assert!(player.card_groups[2].is_empty());
 }
 
 #[test]
@@ -124,10 +124,10 @@ fn group_when_received_5_cards_should_sort_hand_cards() {
 
     let sorted = vec![card_4, card_5, card_2, card_3, card_1];
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert_eq!(sorted, player.on_hand);
+    assert_eq!(sorted, player.dealt_cards);
 }
 
 #[test]
@@ -140,12 +140,12 @@ fn group_when_received_5_cards_should_group_into_3() {
     let card_4 = Card::new(Suit::Club, Rank::Ace);
     let card_5 = Card::new(Suit::Spade, Rank::Two);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    let group_0_size = player.card_group[0].len();
-    let group_1_size = player.card_group[1].len();
-    let group_s_size = player.card_group[2].len();
+    let group_0_size = player.card_groups[0].len();
+    let group_1_size = player.card_groups[1].len();
+    let group_s_size = player.card_groups[2].len();
 
     assert_eq!(5, group_0_size + group_1_size + group_s_size);
 }
@@ -160,10 +160,10 @@ fn group_when_received_high_card_should_group_0_is_empty() {
     let card_4 = Card::new(Suit::Club, Rank::Seven);
     let card_5 = Card::new(Suit::Spade, Rank::Nine);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert!(player.card_group[0].is_empty());
+    assert!(player.card_groups[0].is_empty());
 }
 
 #[test]
@@ -176,10 +176,10 @@ fn group_when_received_high_card_should_group_1_is_empty() {
     let card_4 = Card::new(Suit::Club, Rank::Seven);
     let card_5 = Card::new(Suit::Spade, Rank::Nine);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert!(player.card_group[1].is_empty());
+    assert!(player.card_groups[1].is_empty());
 }
 
 #[test]
@@ -192,11 +192,11 @@ fn group_when_received_high_card_should_group_singleton_has_5_cards() {
     let card_4 = Card::new(Suit::Club, Rank::Seven);
     let card_5 = Card::new(Suit::Spade, Rank::Nine);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert_eq!(5, player.card_group[2].len());
-    assert_eq!(HashSet::from([card_1, card_2, card_3, card_4, card_5]), player.card_group[2]);
+    assert_eq!(5, player.card_groups[2].len());
+    assert_eq!(HashSet::from([card_1, card_2, card_3, card_4, card_5]), player.card_groups[2]);
 }
 
 #[test]
@@ -209,11 +209,11 @@ fn group_when_received_one_pair_should_group_0_has_2_cards() {
     let card_4 = Card::new(Suit::Club, Rank::Five);
     let card_5 = Card::new(Suit::Spade, Rank::Nine);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert_eq!(2, player.card_group[0].len());
-    assert_eq!(HashSet::from([card_3, card_4]), player.card_group[0]);
+    assert_eq!(2, player.card_groups[0].len());
+    assert_eq!(HashSet::from([card_3, card_4]), player.card_groups[0]);
 }
 
 #[test]
@@ -226,10 +226,10 @@ fn group_when_received_one_pair_should_group_0_has_all_same_rank() {
     let card_4 = Card::new(Suit::Club, Rank::Five);
     let card_5 = Card::new(Suit::Spade, Rank::Nine);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    for card in player.card_group[0].iter() {
+    for card in player.card_groups[0].iter() {
         assert_eq!(Rank::Five, card.rank);
     }
 }
@@ -244,10 +244,10 @@ fn group_when_received_one_pair_should_group_1_is_empty() {
     let card_4 = Card::new(Suit::Club, Rank::Five);
     let card_5 = Card::new(Suit::Spade, Rank::Nine);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert!(player.card_group[1].is_empty());
+    assert!(player.card_groups[1].is_empty());
 }
 
 #[test]
@@ -260,11 +260,11 @@ fn group_when_received_one_pair_should_group_singleton_has_3_cards() {
     let card_4 = Card::new(Suit::Club, Rank::Five);
     let card_5 = Card::new(Suit::Spade, Rank::Nine);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert_eq!(3, player.card_group[2].len());
-    assert_eq!(HashSet::from([card_1, card_2, card_5]), player.card_group[2]);
+    assert_eq!(3, player.card_groups[2].len());
+    assert_eq!(HashSet::from([card_1, card_2, card_5]), player.card_groups[2]);
 }
 
 #[test]
@@ -277,11 +277,11 @@ fn group_when_received_two_pair_should_group_0_has_2_cards() {
     let card_4 = Card::new(Suit::Club, Rank::Nine);
     let card_5 = Card::new(Suit::Spade, Rank::Nine);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert_eq!(2, player.card_group[0].len());
-    assert_eq!(HashSet::from([card_1, card_2]), player.card_group[0]);
+    assert_eq!(2, player.card_groups[0].len());
+    assert_eq!(HashSet::from([card_1, card_2]), player.card_groups[0]);
 }
 
 #[test]
@@ -294,10 +294,10 @@ fn group_when_received_two_pair_should_group_0_has_all_same_rank() {
     let card_4 = Card::new(Suit::Club, Rank::Nine);
     let card_5 = Card::new(Suit::Spade, Rank::Nine);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    for card in player.card_group[0].iter() {
+    for card in player.card_groups[0].iter() {
         assert_eq!(Rank::Two, card.rank);
     }
 }
@@ -312,11 +312,11 @@ fn group_when_received_two_pair_should_group_1_has_2_cards() {
     let card_4 = Card::new(Suit::Club, Rank::Nine);
     let card_5 = Card::new(Suit::Spade, Rank::Nine);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert_eq!(2, player.card_group[1].len());
-    assert_eq!(HashSet::from([card_4, card_5]), player.card_group[1]);
+    assert_eq!(2, player.card_groups[1].len());
+    assert_eq!(HashSet::from([card_4, card_5]), player.card_groups[1]);
 }
 
 #[test]
@@ -329,10 +329,10 @@ fn group_when_received_two_pair_should_group_1_has_all_same_rank() {
     let card_4 = Card::new(Suit::Club, Rank::Nine);
     let card_5 = Card::new(Suit::Spade, Rank::Nine);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    for card in player.card_group[1].iter() {
+    for card in player.card_groups[1].iter() {
         assert_eq!(Rank::Nine, card.rank);
     }
 }
@@ -347,11 +347,11 @@ fn group_when_received_two_pair_should_group_singleton_has_1_card() {
     let card_4 = Card::new(Suit::Club, Rank::Nine);
     let card_5 = Card::new(Suit::Spade, Rank::Nine);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert_eq!(1, player.card_group[2].len());
-    assert_eq!(HashSet::from([card_3]), player.card_group[2]);
+    assert_eq!(1, player.card_groups[2].len());
+    assert_eq!(HashSet::from([card_3]), player.card_groups[2]);
 }
 
 #[test]
@@ -364,11 +364,11 @@ fn group_when_received_three_of_a_kind_should_group_0_has_3_cards() {
     let card_4 = Card::new(Suit::Club, Rank::Five);
     let card_5 = Card::new(Suit::Spade, Rank::Nine);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert_eq!(3, player.card_group[0].len());
-    assert_eq!(HashSet::from([card_2, card_3, card_4]), player.card_group[0]);
+    assert_eq!(3, player.card_groups[0].len());
+    assert_eq!(HashSet::from([card_2, card_3, card_4]), player.card_groups[0]);
 }
 
 #[test]
@@ -381,10 +381,10 @@ fn group_when_received_three_of_a_kind_should_group_0_has_all_same_rank() {
     let card_4 = Card::new(Suit::Club, Rank::Five);
     let card_5 = Card::new(Suit::Spade, Rank::Nine);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    for card in player.card_group[0].iter() {
+    for card in player.card_groups[0].iter() {
         assert_eq!(Rank::Five, card.rank);
     }
 }
@@ -399,10 +399,10 @@ fn group_when_received_three_of_a_kind_should_group_1_is_empty() {
     let card_4 = Card::new(Suit::Club, Rank::Five);
     let card_5 = Card::new(Suit::Spade, Rank::Nine);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert!(player.card_group[1].is_empty());
+    assert!(player.card_groups[1].is_empty());
 }
 
 #[test]
@@ -415,11 +415,11 @@ fn group_when_received_three_of_a_kind_should_group_singleton_has_2_cards() {
     let card_4 = Card::new(Suit::Club, Rank::Five);
     let card_5 = Card::new(Suit::Spade, Rank::Nine);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert_eq!(2, player.card_group[2].len());
-    assert_eq!(HashSet::from([card_1, card_5]), player.card_group[2]);
+    assert_eq!(2, player.card_groups[2].len());
+    assert_eq!(HashSet::from([card_1, card_5]), player.card_groups[2]);
 }
 
 #[test]
@@ -432,10 +432,10 @@ fn group_when_received_straight_should_group_0_is_empty() {
     let card_4 = Card::new(Suit::Club, Rank::Nine);
     let card_5 = Card::new(Suit::Spade, Rank::Ten);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert!(player.card_group[0].is_empty());
+    assert!(player.card_groups[0].is_empty());
 }
 
 #[test]
@@ -448,10 +448,10 @@ fn group_when_received_straight_should_group_1_is_empty() {
     let card_4 = Card::new(Suit::Club, Rank::Nine);
     let card_5 = Card::new(Suit::Spade, Rank::Ten);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert!(player.card_group[1].is_empty());
+    assert!(player.card_groups[1].is_empty());
 }
 
 #[test]
@@ -464,11 +464,11 @@ fn group_when_received_straight_should_group_singleton_has_5_cards() {
     let card_4 = Card::new(Suit::Club, Rank::Nine);
     let card_5 = Card::new(Suit::Spade, Rank::Ten);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert_eq!(5, player.card_group[2].len());
-    assert_eq!(HashSet::from([card_1, card_2, card_3, card_4, card_5]), player.card_group[2]);
+    assert_eq!(5, player.card_groups[2].len());
+    assert_eq!(HashSet::from([card_1, card_2, card_3, card_4, card_5]), player.card_groups[2]);
 }
 
 #[test]
@@ -481,10 +481,10 @@ fn group_when_received_flush_should_group_0_is_empty() {
     let card_4 = Card::new(Suit::Spade, Rank::Seven);
     let card_5 = Card::new(Suit::Spade, Rank::Jack);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert!(player.card_group[0].is_empty())
+    assert!(player.card_groups[0].is_empty())
 }
 
 #[test]
@@ -497,10 +497,10 @@ fn group_when_received_flush_should_group_1_is_empty() {
     let card_4 = Card::new(Suit::Spade, Rank::Seven);
     let card_5 = Card::new(Suit::Spade, Rank::Jack);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert!(player.card_group[1].is_empty())
+    assert!(player.card_groups[1].is_empty())
 }
 
 #[test]
@@ -513,11 +513,11 @@ fn group_when_received_flush_should_group_singleton_is_empty() {
     let card_4 = Card::new(Suit::Spade, Rank::Seven);
     let card_5 = Card::new(Suit::Spade, Rank::Jack);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert_eq!(5, player.card_group[2].len());
-    assert_eq!(HashSet::from([card_1, card_2, card_3, card_4, card_5]), player.card_group[2]);
+    assert_eq!(5, player.card_groups[2].len());
+    assert_eq!(HashSet::from([card_1, card_2, card_3, card_4, card_5]), player.card_groups[2]);
 }
 
 #[test]
@@ -530,11 +530,11 @@ fn group_when_received_full_house_should_group_0_has_2_cards() {
     let card_4 = Card::new(Suit::Club, Rank::Seven);
     let card_5 = Card::new(Suit::Spade, Rank::Seven);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert_eq!(2, player.card_group[0].len());
-    assert_eq!(HashSet::from([card_1, card_2]), player.card_group[0]);
+    assert_eq!(2, player.card_groups[0].len());
+    assert_eq!(HashSet::from([card_1, card_2]), player.card_groups[0]);
 }
 
 #[test]
@@ -547,10 +547,10 @@ fn group_when_received_full_house_should_group_0_has_all_same_rank() {
     let card_4 = Card::new(Suit::Club, Rank::Seven);
     let card_5 = Card::new(Suit::Spade, Rank::Seven);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    for card in player.card_group[0].iter() {
+    for card in player.card_groups[0].iter() {
         assert_eq!(Rank::Two, card.rank);
     }
 }
@@ -565,11 +565,11 @@ fn group_when_received_full_house_should_group_1_has_3_cards() {
     let card_4 = Card::new(Suit::Club, Rank::Seven);
     let card_5 = Card::new(Suit::Spade, Rank::Seven);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert_eq!(3, player.card_group[1].len());
-    assert_eq!(HashSet::from([card_3, card_4, card_5]), player.card_group[1]);
+    assert_eq!(3, player.card_groups[1].len());
+    assert_eq!(HashSet::from([card_3, card_4, card_5]), player.card_groups[1]);
 }
 
 #[test]
@@ -582,10 +582,10 @@ fn group_when_received_full_house_should_group_1_has_all_same_rank() {
     let card_4 = Card::new(Suit::Club, Rank::Seven);
     let card_5 = Card::new(Suit::Spade, Rank::Seven);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    for card in player.card_group[1].iter() {
+    for card in player.card_groups[1].iter() {
         assert_eq!(Rank::Seven, card.rank);
     }
 }
@@ -600,10 +600,10 @@ fn group_when_received_full_house_should_group_singleton_is_empty() {
     let card_4 = Card::new(Suit::Club, Rank::Seven);
     let card_5 = Card::new(Suit::Spade, Rank::Seven);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert!(player.card_group[2].is_empty());
+    assert!(player.card_groups[2].is_empty());
 }
 
 #[test]
@@ -616,11 +616,11 @@ fn group_when_received_four_of_a_kind_should_group_0_has_4_cards() {
     let card_4 = Card::new(Suit::Club, Rank::Two);
     let card_5 = Card::new(Suit::Spade, Rank::Seven);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert_eq!(4, player.card_group[0].len());
-    assert_eq!(HashSet::from([card_1, card_2, card_3, card_4]), player.card_group[0]);
+    assert_eq!(4, player.card_groups[0].len());
+    assert_eq!(HashSet::from([card_1, card_2, card_3, card_4]), player.card_groups[0]);
 }
 
 #[test]
@@ -633,10 +633,10 @@ fn group_when_received_four_of_a_kind_should_group_0_has_all_same_rank() {
     let card_4 = Card::new(Suit::Club, Rank::Two);
     let card_5 = Card::new(Suit::Spade, Rank::Seven);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    for card in player.card_group[0].iter() {
+    for card in player.card_groups[0].iter() {
         assert_eq!(Rank::Two, card.rank);
     }
 }
@@ -651,10 +651,10 @@ fn group_when_received_four_of_a_kind_should_group_1_is_empty() {
     let card_4 = Card::new(Suit::Club, Rank::Two);
     let card_5 = Card::new(Suit::Spade, Rank::Seven);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert!(player.card_group[1].is_empty());
+    assert!(player.card_groups[1].is_empty());
 }
 
 #[test]
@@ -667,11 +667,11 @@ fn group_when_received_four_of_a_kind_should_group_singleton_has_1_card() {
     let card_4 = Card::new(Suit::Club, Rank::Two);
     let card_5 = Card::new(Suit::Spade, Rank::Seven);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert_eq!(1, player.card_group[2].len());
-    assert_eq!(HashSet::from([card_5]), player.card_group[2]);
+    assert_eq!(1, player.card_groups[2].len());
+    assert_eq!(HashSet::from([card_5]), player.card_groups[2]);
 }
 
 #[test]
@@ -684,10 +684,10 @@ fn group_when_received_straight_flush_should_group_0_is_empty() {
     let card_4 = Card::new(Suit::Diamond, Rank::Seven);
     let card_5 = Card::new(Suit::Diamond, Rank::Eight);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert!(player.card_group[0].is_empty());
+    assert!(player.card_groups[0].is_empty());
 }
 
 #[test]
@@ -700,10 +700,10 @@ fn group_when_received_straight_flush_should_group_1_is_empty() {
     let card_4 = Card::new(Suit::Diamond, Rank::Seven);
     let card_5 = Card::new(Suit::Diamond, Rank::Eight);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert!(player.card_group[1].is_empty());
+    assert!(player.card_groups[1].is_empty());
 }
 
 #[test]
@@ -716,11 +716,11 @@ fn group_when_received_straight_flush_should_group_singleton_has_5_cards() {
     let card_4 = Card::new(Suit::Diamond, Rank::Seven);
     let card_5 = Card::new(Suit::Diamond, Rank::Eight);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5]);
     player.group();
 
-    assert_eq!(5, player.card_group[2].len());
-    assert_eq!(HashSet::from([card_1, card_2, card_3, card_4, card_5]), player.card_group[2]);
+    assert_eq!(5, player.card_groups[2].len());
+    assert_eq!(HashSet::from([card_1, card_2, card_3, card_4, card_5]), player.card_groups[2]);
 }
 
 /////////////////////////////////////////////////
@@ -1038,7 +1038,7 @@ fn evaluate_hand_when_have_more_than_5_singleton_should_hand_is_none() {
     let card_5 = Card::new(Suit::Spade, Rank::Two);
     let card_6 = Card::new(Suit::Heart, Rank::Seven);
 
-    player.on_hand.extend([card_1, card_2, card_3, card_4, card_5, card_6]);
+    player.dealt_cards.extend([card_1, card_2, card_3, card_4, card_5, card_6]);
     player.group();
     player.evaluate_hand();
 
